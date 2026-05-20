@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <div class="page-title">Dashboard 2025</div>
+    <div class="page-sub">Riepilogo posizioni fornitori — Anno {{ anno }}</div>
+  </div>
+</div>
+
+<!-- KPI -->
+<div class="kpi-grid">
+  <div class="kpi-card accent-blu">
+    <div class="kpi-label">Totale atteso</div>
+    <div class="kpi-value">{{ tot_atteso }}</div>
+  </div>
+  <div class="kpi-card accent-blu">
+    <div class="kpi-label">Totale liquidato</div>
+    <div class="kpi-value">{{ tot_liquidato }}</div>
+  </div>
+  <div class="kpi-card accent-{% if kpi.tot_delta and kpi.tot_delta < -5 %}rosso{% else %}verde{% endif %}">
+    <div class="kpi-label">Delta</div>
+    <div class="kpi-value {% if kpi.tot_delta and kpi.tot_delta < -5 %}rosso{% else %}verde{% endif %}">
+      {{ tot_delta }}
+    </div>
+  </div>
+  <div class="kpi-card accent-verde">
+    <div class="kpi-label">Voci chiuse</div>
+    <div class="kpi-value verde">{{ kpi.n_chiusi }} / {{ kpi.n_tot }}</div>
+  </div>
+  <div class="kpi-card accent-arancio">
+    <div class="kpi-label">Voci aperte</div>
+    <div class="kpi-value arancio">{{ kpi.n_aperti or 0 }}</div>
+  </div>
+  <div class="kpi-card accent-rosso">
+    <div class="kpi-label">Anomalie</div>
+    <div class="kpi-value rosso">{{ kpi.n_anomalie or 0 }}</div>
+  </div>
+</div>
+
+<!-- Tabella fornitori -->
+<div class="card">
+  <div class="card-title">Tutti i fornitori</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Fornitore</th>
+          <th>Contratto</th>
+          <th class="r">Fatturato netto</th>
+          <th class="r">Atteso</th>
+          <th class="r">Liquidato</th>
+          <th class="r">Delta</th>
+          <th class="c">Stato</th>
+          <th class="c">Dettaglio</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><strong>{{ r.nome }}</strong></td>
+          <td style="color:#64748B;font-size:12px">{{ r.contratto }}</td>
+          <td class="r">{{ r.fatturato }}</td>
+          <td class="r">{{ r.atteso }}</td>
+          <td class="r">{{ r.liquidato }}</td>
+          <td class="r">
+            {% if r.delta_raw < -0.05 %}
+              <span class="amt-neg">{{ r.delta }}</span>
+            {% elif r.delta_raw > 0.05 %}
+              <span class="amt-pos">{{ r.delta }}</span>
+            {% else %}
+              <span class="amt-zero">€ 0,00</span>
+            {% endif %}
+          </td>
+          <td class="c">
+            <span class="badge badge-{{ r.stato_color }}">
+              {% if r.stato == 'CHIUSO' %}✓ {% endif %}{{ r.stato }}
+            </span>
+          </td>
+          <td class="c">
+            <a class="btn btn-outline" href="/fornitore/{{ r.id }}"
+               style="padding:4px 12px;font-size:12px">Apri →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="total">
+          <td colspan="2">TOTALE</td>
+          <td class="r">—</td>
+          <td class="r"><strong>{{ tot_atteso }}</strong></td>
+          <td class="r"><strong>{{ tot_liquidato }}</strong></td>
+          <td class="r"><strong>{{ tot_delta }}</strong></td>
+          <td class="c" colspan="2"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

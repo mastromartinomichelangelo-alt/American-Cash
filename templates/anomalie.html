@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Anomalie aperte{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <div class="page-title">Anomalie aperte</div>
+    <div class="page-sub">Voci con differenze non giustificate — azione richiesta</div>
+  </div>
+</div>
+
+{% if items %}
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Fornitore</th>
+          <th>Voce</th>
+          <th class="r">Atteso</th>
+          <th class="r">Liquidato</th>
+          <th class="r">Delta</th>
+          <th class="r">Scost. %</th>
+          <th class="c">Stato</th>
+          <th>Note / Azione</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in items %}
+        <tr style="background:{% if i.stato=='ANOMALIA' %}#FFF8F8{% else %}#FFFDF5{% endif %}">
+          <td>
+            <a class="link" href="/fornitore/{{ i.sup_id }}">{{ i.fornitore }}</a>
+          </td>
+          <td><strong>{{ i.voce }}</strong></td>
+          <td class="r">{{ i.atteso }}</td>
+          <td class="r">{{ i.liquidato }}</td>
+          <td class="r"><span class="amt-neg">{{ i.delta }}</span></td>
+          <td class="r" style="color:#64748B">{{ i.delta_pct }}</td>
+          <td class="c">
+            <span class="badge badge-{{ i.stato_color }}">{{ i.stato }}</span>
+          </td>
+          <td style="font-size:12px;color:#475569;max-width:300px;line-height:1.5">
+            {{ i.note or '—' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div class="card" style="text-align:center;padding:48px">
+  <div style="font-size:32px;margin-bottom:12px">✓</div>
+  <div style="font-size:16px;font-weight:600;color:var(--verde);margin-bottom:8px">
+    Nessuna anomalia aperta
+  </div>
+  <div style="color:#64748B;font-size:13px">
+    Tutte le voci sono chiuse o in attesa di documentazione.
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

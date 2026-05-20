@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}{{ sup.ragione_sociale }}{% endblock %}
+
+{% block content %}
+
+<div class="breadcrumb">
+  <a href="/">Dashboard</a>
+  <span>›</span>
+  <span>{{ sup.ragione_sociale }}</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <div class="page-title">{{ sup.ragione_sociale }}</div>
+    <div class="page-sub">
+      Contratto {{ sup.codice_vegé or '?' }}/25
+      {% if fat %} &nbsp;·&nbsp; Fatturato netto: <strong>{{ fat_fmt }}</strong>{% endif %}
+    </div>
+  </div>
+  <span class="badge badge-{{ stato_color }}" style="font-size:13px;padding:6px 16px">
+    {% if stato_glob == 'CHIUSO' %}✓ {% endif %}{{ stato_glob }}
+  </span>
+</div>
+
+<!-- Totali fornitore -->
+<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi-card accent-blu">
+    <div class="kpi-label">Totale atteso</div>
+    <div class="kpi-value">{{ tot_atteso }}</div>
+  </div>
+  <div class="kpi-card accent-blu">
+    <div class="kpi-label">Totale liquidato</div>
+    <div class="kpi-value">{{ tot_liquidato }}</div>
+  </div>
+  <div class="kpi-card accent-{% if delta_raw < -0.05 %}rosso{% else %}verde{% endif %}">
+    <div class="kpi-label">Delta</div>
+    <div class="kpi-value {% if delta_raw < -0.05 %}rosso{% elif delta_raw > 0.05 %}verde{% endif %}">
+      {{ tot_delta }}
+    </div>
+  </div>
+</div>
+
+<!-- Voci contrattuali -->
+<div class="section-title">Voci contrattuali</div>
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Voce</th>
+          <th class="c">Tipo</th>
+          <th class="r">Atteso</th>
+          <th class="r">Liquidato</th>
+          <th class="r">Delta</th>
+          <th class="r">Scost. %</th>
+          <th class="c">Stato</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in voci %}
+        <tr>
+          <td><strong>{{ v.voce }}</strong></td>
+          <td class="c">
+            <span class="badge badge-info" style="font-size:11px">{{ v.tipo_liq }}</span>
+          </td>
+          <td class="r">{{ v.atteso }}</td>
+          <td class="r">{{ v.liquidato }}</td>
+          <td class="r">
+            {% if v.delta_raw < -0.05 %}
+              <span class="amt-neg">{{ v.delta }}</span>
+            {% elif v.delta_raw > 0.05 %}
+              <span class="amt-pos">{{ v.delta }}</span>
+            {% else %}
+              <span class="amt-zero">€ 0,00</span>
+            {% endif %}
+          </td>
+          <td class="r" style="color:#64748B">{{ v.delta_pct }}</td>
+          <td class="c">
+            <span class="badge badge-{{ v.stato_color }}">
+              {% if v.stato == 'CHIUSO' %}✓ {% endif %}{{ v.stato }}
+            </span>
+          </td>
+        </tr>
+        {% if v.note %}
+        <tr>
+          <td colspan="7" style="padding:6px 14px 10px;background:#FAFBFF">
+            <span style="font-size:11px;color:#64748B">📌 {{ v.note }}</span>
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="total">
+          <td>TOTALE FORNITORE</td>
+          <td></td>
+          <td class="r">{{ tot_atteso }}</td>
+          <td class="r">{{ tot_liquidato }}</td>
+          <td class="r">{{ tot_delta }}</td>
+          <td colspan="2"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- Documenti liquidazione -->
+{% if docs %}
+<div class="section-title">Documenti di liquidazione ({{ docs|length }})</div>
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>N. Documento</th>
+          <th class="c">Tipo</th>
+          <th>Data</th>
+          <th class="r">Importo</th>
+          <th>Causale</th>
+          <th>Periodo rif.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in docs %}
+        <tr>
+          <td style="font-size:12px;font-family:monospace">{{ d.numero }}</td>
+          <td class="c">
+            <span class="badge badge-info" style="font-size:11px">{{ d.tipo }}</span>
+          </td>
+          <td style="font-size:12px;white-space:nowrap">{{ d.data }}</td>
+          <td class="r"><strong>{{ d.importo }}</strong></td>
+          <td style="font-size:12px;color:#475569;max-width:260px">{{ d.causale }}</td>
+          <td style="font-size:11px;color:#64748B;white-space:nowrap">{{ d.periodo }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Interventi Spark -->
+{% if interventi %}
+<div class="section-title">Interventi articolo da Spark</div>
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th class="r">N. righe</th>
+          <th class="r">Ordinato</th>
+          <th class="r">Consegnato</th>
+          <th class="r">Liquidato</th>
+          <th class="r">Differenza</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in interventi %}
+        <tr {% if i.alert %}style="background:#FFF9F9"{% endif %}>
+          <td>
+            <span class="badge badge-info" style="font-size:11px">{{ i.tipo }}</span>
+          </td>
+          <td class="r">{{ i.n_righe }}</td>
+          <td class="r">{{ i.tot_ordinato }}</td>
+          <td class="r">{{ i.tot_consegnato }}</td>
+          <td class="r">{{ i.tot_liquidato }}</td>
+          <td class="r">
+            {% if i.diff_raw < -0.05 %}
+              <span class="amt-neg">{{ i.tot_diff }}</span>
+            {% elif i.diff_raw > 0.05 %}
+              <span class="amt-pos">{{ i.tot_diff }}</span>
+            {% else %}
+              <span class="amt-zero">€ 0,00</span>
+            {% endif %}
+            {% if i.alert %}
+              <span style="font-size:10px;color:var(--rosso)"> ⚠</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Accordi e versioni -->
+{% if accordi %}
+<div class="section-title">Versioni contratto</div>
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Contratto</th>
+          <th class="c">Versione</th>
+          <th>Valido dal</th>
+          <th>Valido al</th>
+          <th class="c">Status</th>
+          <th class="r">N. regole</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in accordi %}
+        <tr>
+          <td style="font-family:monospace;font-size:12px">{{ a.contratto }}</td>
+          <td class="c">v{{ a.versione }}</td>
+          <td style="font-size:12px">{{ a.dal }}</td>
+          <td style="font-size:12px">{{ a.al }}</td>
+          <td class="c">
+            <span class="badge badge-{% if a.status == 'ACTIVE' %}success{% else %}secondary{% endif %}">
+              {{ a.status }}
+            </span>
+          </td>
+          <td class="r">{{ a.n_regole }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div style="margin-top:20px">
+  <a href="/" class="btn btn-outline">← Torna alla Dashboard</a>
+</div>
+
+{% endblock %}

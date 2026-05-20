@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Carica file{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <div class="page-title">Carica file</div>
+    <div class="page-sub">Aggiungi dati di un fornitore — fatturato, liquidazioni o interventi Spark</div>
+  </div>
+</div>
+
+{% if messaggio %}
+<div class="alert alert-{{ messaggio[0] }}">
+  {% if messaggio[0] == 'success' %}✓{% else %}⚠{% endif %}
+  {{ messaggio[1] }}
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+
+  <!-- Form caricamento -->
+  <div class="card">
+    <div class="card-title">Carica nuovo file</div>
+    <form method="POST" enctype="multipart/form-data">
+
+      <div class="form-group">
+        <label class="form-label">Fornitore</label>
+        <select name="supplier_id" class="form-control" required>
+          <option value="">— Seleziona —</option>
+          {% for s in suppliers %}
+          <option value="{{ s.id }}">{{ s.ragione_sociale }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Tipo file</label>
+        <select name="tipo_file" class="form-control" required>
+          <option value="">— Seleziona —</option>
+          <option value="fatturato">Fatturato contabile (da Spark)</option>
+          <option value="liquidazioni">Documenti liquidazione (FT / NC / ND)</option>
+          <option value="interventi">Interventi articolo Spark (PF1 / PN1 / LF1)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">File Excel (.xlsx)</label>
+        <label class="upload-area" for="file-input">
+          <div class="upload-icon">📂</div>
+          <div class="upload-text">
+            <strong>Clicca per scegliere il file</strong><br>
+            oppure trascina qui il file Excel
+          </div>
+          <input type="file" id="file-input" name="file"
+                 accept=".xlsx,.xls,.csv" required
+                 onchange="document.getElementById('fn').textContent=this.files[0]?.name||''">
+        </label>
+        <div id="fn" style="font-size:12px;color:var(--blu-medio);margin-top:6px;font-weight:500"></div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
+        Carica e aggiorna sistema
+      </button>
+    </form>
+  </div>
+
+  <!-- Guida formati -->
+  <div>
+    <div class="card">
+      <div class="card-title">Formati file attesi</div>
+
+      <div style="margin-bottom:16px">
+        <div style="font-weight:600;font-size:13px;color:var(--blu-scuro);margin-bottom:6px">
+          Fatturato contabile
+        </div>
+        <div style="font-size:12px;color:#475569;line-height:1.6">
+          Export da Spark contabilità. Colonne minime:<br>
+          <code style="background:#F1F5F9;padding:2px 6px;border-radius:4px">
+            tipo_documento &nbsp;|&nbsp; data &nbsp;|&nbsp; numero &nbsp;|&nbsp; imponibile
+          </code><br>
+          TD01 = fatture acquisto &nbsp;·&nbsp; TD04 = note credito
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <div style="font-weight:600;font-size:13px;color:var(--blu-scuro);margin-bottom:6px">
+          Documenti liquidazione
+        </div>
+        <div style="font-size:12px;color:#475569;line-height:1.6">
+          Lista FT/NC/ND ricevute o emesse. Colonne minime:<br>
+          <code style="background:#F1F5F9;padding:2px 6px;border-radius:4px">
+            tipo_documento &nbsp;|&nbsp; numero &nbsp;|&nbsp; data &nbsp;|&nbsp; imponibile &nbsp;|&nbsp; causale
+          </code>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-weight:600;font-size:13px;color:var(--blu-scuro);margin-bottom:6px">
+          Interventi articolo Spark
+        </div>
+        <div style="font-size:12px;color:#475569;line-height:1.6">
+          Export standard Spark "Interventi_2025".<br>
+          Colonne: Id Prodotto, Tipo Sconto, Valore Percentuale,
+          Valore Ordinato, Valore Consegnato, Valore Liquidato, Differenza
+        </div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      ⚠ <strong>Attenzione:</strong> non modificare la struttura delle colonne
+      prima di caricare. Il sistema legge i nomi delle colonne automaticamente.
+      In caso di dubbi contattare BIP.
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
